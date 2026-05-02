@@ -1,0 +1,30 @@
+{
+  "nb_dfd7d87b": {
+    "id": "nb_dfd7d87b",
+    "name": "My Resume",
+    "created_at": "2026-04-25T22:30:30.745408",
+    "sources": [
+      {
+        "filename": "my resume.pdf",
+        "source_type": "pdf",
+        "chunks": 6,
+        "added_at": "2026-04-25T22:32:06.258593"
+      }
+    ],
+    "total_chunks": 6
+  },
+  "nb_a76d95d0": {
+    "id": "nb_a76d95d0",
+    "name": "My youtube",
+    "created_at": "2026-04-26T14:26:43.215759",
+    "sources": [
+      {
+        "filename": "youtube_joW_pJyABn0",
+        "source_type": "youtube",
+        "chunks": 41,
+        "added_at": "2026-04-26T14:29:31.866823"
+      }
+    ],
+    "total_chunks": 41
+  }
+}

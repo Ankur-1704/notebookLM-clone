@@ -1,42 +1,48 @@
-from qdrant_client import QdrantClient
+# app/retrieval/searcher.py
+
 from loguru import logger
 from dataclasses import dataclass
 from typing import List
 from app.core.config import get_settings
 from app.ingestion.embedder import embed_texts
-from app.ingestion.vector_store import get_qdrant_client
+from app.ingestion.vector_store import search_chunks
 
 settings = get_settings()
+
+
 @dataclass
 class SearchResult:
-    text: str      # actual chunk text
-    score: float   # relevance 0.0 to 1.0
-    metadata: dict # filename, page, chunk_index
+    text: str
+    score: float
+    metadata: dict
+
+
 def search(
     query: str,
+    notebook_id: str,
     top_k: int = 5,
 ) -> List[SearchResult]:
 
-    logger.info(f"Searching for: '{query}'")
+    logger.info(f"Searching notebook {notebook_id} for: '{query}'")
+    logger.info(f"DEBUG: notebook_id = '{notebook_id}' type = {type(notebook_id)}")
 
-    # ── Stage 1: Convert question to vector ──
+    # convert question to vector
     query_vector = embed_texts([query])[0]
 
-    # ── Stage 2: Search Qdrant ───────────────
-    client = get_qdrant_client()
-
-    results = client.search(
-        collection_name=settings.qdrant_collection_name,
+    # search with notebook filter
+    results = search_chunks(
         query_vector=query_vector,
-        limit=top_k,
-        with_payload=True,
+        notebook_id=notebook_id,
+        top_k=top_k,
     )
+
+    logger.info(f"DEBUG: search_chunks returned {len(results)} results")
 
     if not results:
         logger.info("No results found")
         return []
 
-    # ── Stage 3: Convert to SearchResult ─────
+    # convert to SearchResult objects
     search_results = []
 
     for result in results:
@@ -56,25 +62,19 @@ def search(
         f"Top score: {search_results[0].score:.3f}"
     )
 
-    return search_results 
-def build_context(
-    search_results: List[SearchResult]
-) -> str:
+    return search_results
 
+
+def build_context(search_results: List[SearchResult]) -> str:
     context_parts = []
 
     for i, result in enumerate(search_results, start=1):
-
-        filename = result.metadata.get(
-            "filename", "unknown"
-        )
-        chunk_part = (
-            f"[Source {i} | "
-            f"File: {filename} | "
+        filename = result.metadata.get("filename", "unknown")
+        part = (
+            f"[Source {i} | File: {filename} | "
             f"Relevance: {result.score:.2f}]\n"
             f"{result.text}"
         )
+        context_parts.append(part)
 
-        context_parts.append(chunk_part)
-
-    return "\n\n---\n\n".join(context_parts)   
+    return "\n\n---\n\n".join(context_parts)
